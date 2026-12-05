@@ -6,3 +6,6 @@
 .env
 docs
 *.md
+*.log
+**/TestResults
+**/coverage
