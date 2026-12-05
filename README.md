@@ -57,6 +57,14 @@ docker compose ps
 | **Notification Service (Swagger)** | http://localhost:5002/swagger | Xem thông báo & Health Check |
 | **RabbitMQ Management** | http://localhost:15672 | Tài khoản mặc định: `docmq` / `docmq_secret_change_me` |
 
+### Kiểm tra dịch vụ đã khởi động
+```bash
+curl http://localhost:5001/health
+curl http://localhost:5002/health
+curl http://localhost:5000/health
+docker compose ps
+```
+
 ---
 
 ## 3. Danh sách API chính (`Document.Api`)
