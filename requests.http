@@ -57,5 +57,19 @@ X-Correlation-Id: {{correlationId}}-approve
 ### 9. Kiểm tra thông báo đã tạo cho người tạo (vinh.duong)
 GET {{notiApi}}/notifications?recipient=vinh.duong
 
-### 10. Kiểm tra thống kê Transactional Outbox
+### 10. Từ chối tài liệu (Submitted -> Rejected)
+POST {{docApi}}/documents/{{docId}}/reject
+Content-Type: application/json
+X-Correlation-Id: {{correlationId}}-reject
+
+{
+  "actor": "truong.khoa",
+  "comment": "Cần bổ sung chi phí vận hành trước khi phê duyệt.",
+  "reason": "Thiếu dự toán chi phí vận hành"
+}
+
+### 11. Kiểm tra thông báo sau khi từ chối
+GET {{notiApi}}/notifications?recipient=vinh.duong
+
+### 12. Kiểm tra thống kê Transactional Outbox
 GET {{docApi}}/outbox/stats
