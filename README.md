@@ -66,6 +66,11 @@ curl http://localhost:5000/health
 docker compose ps
 ```
 
+### Chạy kiểm thử tích hợp API
+```bash
+dotnet test tests/Approval.IntegrationTests/Approval.IntegrationTests.csproj
+```
+
 ---
 
 ## 3. Danh sách API chính (`Document.Api`)

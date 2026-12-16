@@ -183,7 +183,7 @@ public static class DocumentEndpoints
             httpContext.Response.Headers["X-Page"] = currentPage.ToString();
             httpContext.Response.Headers["X-Page-Size"] = currentPageSize.ToString();
             httpContext.Response.Headers["X-Total-Pages"] =
-                ((totalCount + currentPageSize - 1) / currentPageSize).ToString();
+                ((totalCount + (long)currentPageSize - 1) / currentPageSize).ToString();
 
             return Results.Ok(documents.Select(d => d.ToResponse()).ToList());
         })
