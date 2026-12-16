@@ -23,9 +23,10 @@ public static class WorkflowEndpoints
             CancellationToken ct) =>
         {
             var logger = loggerFactory.CreateLogger("WorkflowEndpoints");
-            if (string.IsNullOrWhiteSpace(request.Actor))
+            var validationErrors = RequestValidation.ValidateWorkflowAction(request, requireComment: false);
+            if (validationErrors.Count > 0)
             {
-                return Results.BadRequest(new { error = "Actor is required." });
+                return Results.BadRequest(new { error = "Request validation failed.", errors = validationErrors });
             }
 
             var doc = await db.Documents
@@ -89,9 +90,10 @@ public static class WorkflowEndpoints
             CancellationToken ct) =>
         {
             var logger = loggerFactory.CreateLogger("WorkflowEndpoints");
-            if (string.IsNullOrWhiteSpace(request.Actor))
+            var validationErrors = RequestValidation.ValidateWorkflowAction(request, requireComment: false);
+            if (validationErrors.Count > 0)
             {
-                return Results.BadRequest(new { error = "Actor is required." });
+                return Results.BadRequest(new { error = "Request validation failed.", errors = validationErrors });
             }
 
             var doc = await db.Documents
@@ -154,14 +156,10 @@ public static class WorkflowEndpoints
             CancellationToken ct) =>
         {
             var logger = loggerFactory.CreateLogger("WorkflowEndpoints");
-            if (string.IsNullOrWhiteSpace(request.Actor))
+            var validationErrors = RequestValidation.ValidateWorkflowAction(request, requireComment: true);
+            if (validationErrors.Count > 0)
             {
-                return Results.BadRequest(new { error = "Actor is required." });
-            }
-
-            if (string.IsNullOrWhiteSpace(request.Comment))
-            {
-                return Results.BadRequest(new { error = "Rejection reason (comment) is required." });
+                return Results.BadRequest(new { error = "Request validation failed.", errors = validationErrors });
             }
 
             var doc = await db.Documents
@@ -196,7 +194,7 @@ public static class WorkflowEndpoints
                 action: "Rejected",
                 routingKey: MessagingConstants.RoutingKeyRejected,
                 actor: request.Actor.Trim(),
-                comment: request.Comment.Trim(),
+                comment: request.Comment!.Trim(),
                 correlationId: correlationId,
                 occurredAtUtc: now);
 

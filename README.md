@@ -80,6 +80,8 @@ docker compose ps
 | `GET` | `/health` | Kiểm tra tình trạng DB & RabbitMQ |
 | `GET` | `/outbox/stats` | Xem số lượng sự kiện chờ gửi / đã gửi trong Outbox |
 
+Các request tạo tài liệu kiểm tra trường bắt buộc và giới hạn độ dài: tiêu đề 250 ký tự, nội dung 20.000 ký tự, tên người dùng 100 ký tự. `Actor` tối đa 100 ký tự và nhận xét tối đa 1.000 ký tự; API từ chối yêu cầu không hợp lệ bằng HTTP `400` kèm danh sách lỗi theo trường.
+
 ---
 
 ## 4. Kịch bản kiểm thử khả năng chịu lỗi (Demo khi vấn đáp)

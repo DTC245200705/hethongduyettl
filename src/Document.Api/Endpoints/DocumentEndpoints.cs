@@ -20,14 +20,13 @@ public static class DocumentEndpoints
         {
             var logger = loggerFactory.CreateLogger("DocumentEndpoints");
 
-            if (string.IsNullOrWhiteSpace(request.Title) ||
-                string.IsNullOrWhiteSpace(request.Content) ||
-                string.IsNullOrWhiteSpace(request.CreatedBy) ||
-                string.IsNullOrWhiteSpace(request.AssignedApprover))
+            var validationErrors = RequestValidation.ValidateCreateDocument(request);
+            if (validationErrors.Count > 0)
             {
                 return Results.BadRequest(new
                 {
-                    error = "Title, Content, CreatedBy, and AssignedApprover are required."
+                    error = "Request validation failed.",
+                    errors = validationErrors
                 });
             }
 
