@@ -14,9 +14,24 @@ public static class NotificationEndpoints
             string? recipient,
             bool? unreadOnly,
             int? limit,
+            int? page,
+            int? pageSize,
+            HttpContext httpContext,
             NotificationDbContext db,
             CancellationToken ct) =>
         {
+            var currentPage = page ?? 1;
+            if (currentPage is < 1 or > 1_000_000)
+            {
+                return Results.BadRequest(new { error = "Page must be between 1 and 1000000." });
+            }
+
+            if (pageSize is < 1 or > 200)
+            {
+                return Results.BadRequest(new { error = "PageSize must be between 1 and 200." });
+            }
+
+            var take = pageSize ?? Math.Clamp(limit ?? 50, 1, 200);
             var query = db.Notifications.AsNoTracking().AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(recipient))
@@ -30,9 +45,11 @@ public static class NotificationEndpoints
                 query = query.Where(n => !n.IsRead);
             }
 
-            var take = Math.Clamp(limit ?? 50, 1, 200);
+            var totalCount = await query.CountAsync(ct);
             var items = await query
                 .OrderByDescending(n => n.CreatedAtUtc)
+                .ThenByDescending(n => n.Id)
+                .Skip((currentPage - 1) * take)
                 .Take(take)
                 .Select(n => new NotificationDto(
                     n.Id,
@@ -48,6 +65,12 @@ public static class NotificationEndpoints
                     n.CreatedAtUtc))
                 .ToListAsync(ct);
 
+            httpContext.Response.Headers["X-Total-Count"] = totalCount.ToString();
+            httpContext.Response.Headers["X-Page"] = currentPage.ToString();
+            httpContext.Response.Headers["X-Page-Size"] = take.ToString();
+            httpContext.Response.Headers["X-Total-Pages"] =
+                    ((totalCount + (long)take - 1) / take).ToString();
+
             return Results.Ok(items);
         })
         .WithName("GetNotifications")
@@ -62,8 +85,11 @@ public static class NotificationEndpoints
             if (record is null)
                 return Results.NotFound(new { error = $"Notification {id} not found." });
 
-            record.IsRead = true;
-            await db.SaveChangesAsync(ct);
+            if (!record.IsRead)
+            {
+                record.IsRead = true;
+                await db.SaveChangesAsync(ct);
+            }
             return Results.Ok(new { id = record.Id, isRead = record.IsRead });
         })
         .WithName("MarkNotificationAsRead");
@@ -77,15 +103,11 @@ public static class NotificationEndpoints
                 return Results.BadRequest(new { error = "Recipient is required." });
 
             var normalized = recipient.Trim().ToLower();
-            var unread = await db.Notifications
+            var updated = await db.Notifications
                 .Where(n => n.Recipient.ToLower() == normalized && !n.IsRead)
-                .ToListAsync(ct);
+                .ExecuteUpdateAsync(setters => setters.SetProperty(n => n.IsRead, true), ct);
 
-            foreach (var item in unread)
-                item.IsRead = true;
-
-            await db.SaveChangesAsync(ct);
-            return Results.Ok(new { updated = unread.Count });
+            return Results.Ok(new { updated });
         })
         .WithName("MarkAllNotificationsAsRead");
     }

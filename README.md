@@ -87,6 +87,8 @@ Người tạo và người phê duyệt phải là hai tài khoản khác nhau.
 
 Danh sách tài liệu trả tối đa 100 mục mỗi trang (mặc định 50) và vẫn giữ response dạng mảng để tương thích client hiện tại. Metadata phân trang được trả trong các header `X-Total-Count`, `X-Page`, `X-Page-Size` và `X-Total-Pages`. Có thể sắp xếp theo `title`, `status`, `createdAt` hoặc `updatedAt`, với hướng `asc`/`desc`.
 
+Notification Service hỗ trợ phân trang bằng `page`/`pageSize` (tối đa 200 mục/trang), lọc `recipient` và `unreadOnly`; các header metadata phân trang giống Document API. Các thao tác đọc thông báo là idempotent, còn `read-all` cập nhật trực tiếp các thông báo chưa đọc của người nhận.
+
 ---
 
 ## 4. Kịch bản kiểm thử khả năng chịu lỗi (Demo khi vấn đáp)
