@@ -30,6 +30,17 @@ public static class DocumentEndpoints
                 });
             }
 
+            if (string.Equals(
+                request.CreatedBy.Trim(),
+                request.AssignedApprover.Trim(),
+                StringComparison.OrdinalIgnoreCase))
+            {
+                return Results.BadRequest(new
+                {
+                    error = "The document creator and assigned approver must be different users."
+                });
+            }
+
             var now = DateTime.UtcNow;
             var doc = new DocumentRecord
             {

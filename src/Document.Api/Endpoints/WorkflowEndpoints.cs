@@ -111,6 +111,13 @@ public static class WorkflowEndpoints
                 });
             }
 
+            if (string.Equals(doc.CreatedBy, request.Actor.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                return Results.Json(
+                    new { error = "The document creator cannot approve their own document." },
+                    statusCode: StatusCodes.Status403Forbidden);
+            }
+
             if (!string.Equals(doc.AssignedApprover, request.Actor.Trim(), StringComparison.OrdinalIgnoreCase))
             {
                 return Results.Json(
@@ -175,6 +182,13 @@ public static class WorkflowEndpoints
                 {
                     error = $"Cannot reject document in status '{doc.Status}'. Document must be in Submitted status."
                 });
+            }
+
+            if (string.Equals(doc.CreatedBy, request.Actor.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                return Results.Json(
+                    new { error = "The document creator cannot reject their own document." },
+                    statusCode: StatusCodes.Status403Forbidden);
             }
 
             if (!string.Equals(doc.AssignedApprover, request.Actor.Trim(), StringComparison.OrdinalIgnoreCase))

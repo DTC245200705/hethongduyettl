@@ -82,6 +82,8 @@ docker compose ps
 
 Các request tạo tài liệu kiểm tra trường bắt buộc và giới hạn độ dài: tiêu đề 250 ký tự, nội dung 20.000 ký tự, tên người dùng 100 ký tự. `Actor` tối đa 100 ký tự và nhận xét tối đa 1.000 ký tự; API từ chối yêu cầu không hợp lệ bằng HTTP `400` kèm danh sách lỗi theo trường.
 
+Người tạo và người phê duyệt phải là hai tài khoản khác nhau. Chỉ người tạo mới được gửi hoặc gửi lại hồ sơ; chỉ người được giao mới được phê duyệt/từ chối, và người tạo không thể tự phê duyệt hay từ chối hồ sơ của mình.
+
 Danh sách tài liệu trả tối đa 100 mục mỗi trang (mặc định 50) và vẫn giữ response dạng mảng để tương thích client hiện tại. Metadata phân trang được trả trong các header `X-Total-Count`, `X-Page`, `X-Page-Size` và `X-Total-Pages`. Có thể sắp xếp theo `title`, `status`, `createdAt` hoặc `updatedAt`, với hướng `asc`/`desc`.
 
 ---
