@@ -9,15 +9,20 @@ public sealed class OutboxPublisherWorker(
     RabbitMqPublisher publisher,
     ILogger<OutboxPublisherWorker> logger) : BackgroundService
 {
+    private static readonly TimeSpan InitialRetryDelay = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan MaximumRetryDelay = TimeSpan.FromSeconds(60);
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         logger.LogInformation("OutboxPublisherWorker started.");
 
+        var retryDelay = InitialRetryDelay;
         while (!stoppingToken.IsCancellationRequested)
         {
+            var publishFailed = false;
             try
             {
-                await ProcessPendingMessagesAsync(stoppingToken);
+                publishFailed = await ProcessPendingMessagesAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -25,14 +30,26 @@ public sealed class OutboxPublisherWorker(
             }
             catch (Exception ex)
             {
+                publishFailed = true;
                 logger.LogError(ex, "Unexpected error in OutboxPublisherWorker loop.");
             }
 
-            await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
+            try
+            {
+                await Task.Delay(publishFailed ? retryDelay : InitialRetryDelay, stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+
+            retryDelay = publishFailed
+                ? TimeSpan.FromSeconds(Math.Min(retryDelay.TotalSeconds * 2, MaximumRetryDelay.TotalSeconds))
+                : InitialRetryDelay;
         }
     }
 
-    private async Task ProcessPendingMessagesAsync(CancellationToken ct)
+    private async Task<bool> ProcessPendingMessagesAsync(CancellationToken ct)
     {
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<DocumentDbContext>();
@@ -44,8 +61,9 @@ public sealed class OutboxPublisherWorker(
             .ToListAsync(ct);
 
         if (pending.Count == 0)
-            return;
+            return false;
 
+        var publishFailed = false;
         foreach (var message in pending)
         {
             using (LogContext.PushProperty("CorrelationId", message.CorrelationId))
@@ -67,6 +85,7 @@ public sealed class OutboxPublisherWorker(
                 }
                 catch (Exception ex)
                 {
+                    publishFailed = true;
                     message.RetryCount++;
                     message.LastError = ex.Message.Length > 950 ? ex.Message[..950] : ex.Message;
 
@@ -80,5 +99,6 @@ public sealed class OutboxPublisherWorker(
         }
 
         await db.SaveChangesAsync(ct);
+        return publishFailed;
     }
 }

@@ -27,6 +27,7 @@ Web Client (SignalR) <--- Notification Service (:5002) -> PostgreSQL (notificati
 - **Idempotent Consumer** (`processed_events`) chống gửi đúp thông báo.
 - **Correlation ID (`X-Correlation-Id`)** truy vết xuyên suốt từ HTTP → Outbox → RabbitMQ → Notification.
 - **Structured Logging (Serilog JSON)** và **Health Checks (`/health`)** cho tất cả service.
+- Outbox tự tăng thời gian chờ giữa các lần thử khi RabbitMQ lỗi (2 giây, tối đa 60 giây) và trở về chu kỳ 2 giây sau khi publish thành công.
 
 ---
 
