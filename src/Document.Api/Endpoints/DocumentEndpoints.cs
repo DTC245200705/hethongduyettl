@@ -73,9 +73,44 @@ public static class DocumentEndpoints
             string? approver,
             string? createdBy,
             string? search,
+            int? page,
+            int? pageSize,
+            string? sortBy,
+            string? sortDirection,
+            HttpContext httpContext,
             DocumentDbContext db,
             CancellationToken ct) =>
         {
+            var currentPage = page ?? 1;
+            var currentPageSize = pageSize ?? 50;
+            if (currentPage is < 1 or > 1_000_000)
+            {
+                return Results.BadRequest(new { error = "Page must be between 1 and 1000000." });
+            }
+            if (currentPageSize is < 1 or > 100)
+            {
+                return Results.BadRequest(new { error = "PageSize must be between 1 and 100." });
+            }
+
+            var normalizedSortBy = string.IsNullOrWhiteSpace(sortBy)
+                ? "updatedAt"
+                : sortBy.Trim().ToLowerInvariant();
+            if (normalizedSortBy is not ("title" or "status" or "createdat" or "updatedat"))
+            {
+                return Results.BadRequest(new
+                {
+                    error = "SortBy must be one of: title, status, createdAt, updatedAt."
+                });
+            }
+
+            var normalizedSortDirection = string.IsNullOrWhiteSpace(sortDirection)
+                ? "desc"
+                : sortDirection.Trim().ToLowerInvariant();
+            if (normalizedSortDirection is not ("asc" or "desc"))
+            {
+                return Results.BadRequest(new { error = "SortDirection must be 'asc' or 'desc'." });
+            }
+
             var query = db.Documents.AsNoTracking().AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(status))
@@ -110,9 +145,34 @@ public static class DocumentEndpoints
                     EF.Functions.ILike(d.Content, pattern));
             }
 
-            var documents = await query
-                .OrderByDescending(d => d.UpdatedAtUtc)
+            var totalCount = await query.CountAsync(ct);
+            var ascending = normalizedSortDirection == "asc";
+            var orderedQuery = normalizedSortBy switch
+            {
+                "title" => ascending
+                    ? query.OrderBy(d => d.Title).ThenBy(d => d.Id)
+                    : query.OrderByDescending(d => d.Title).ThenByDescending(d => d.Id),
+                "status" => ascending
+                    ? query.OrderBy(d => d.Status).ThenBy(d => d.Id)
+                    : query.OrderByDescending(d => d.Status).ThenByDescending(d => d.Id),
+                "createdat" => ascending
+                    ? query.OrderBy(d => d.CreatedAtUtc).ThenBy(d => d.Id)
+                    : query.OrderByDescending(d => d.CreatedAtUtc).ThenByDescending(d => d.Id),
+                _ => ascending
+                    ? query.OrderBy(d => d.UpdatedAtUtc).ThenBy(d => d.Id)
+                    : query.OrderByDescending(d => d.UpdatedAtUtc).ThenByDescending(d => d.Id)
+            };
+
+            var documents = await orderedQuery
+                .Skip((currentPage - 1) * currentPageSize)
+                .Take(currentPageSize)
                 .ToListAsync(ct);
+
+            httpContext.Response.Headers["X-Total-Count"] = totalCount.ToString();
+            httpContext.Response.Headers["X-Page"] = currentPage.ToString();
+            httpContext.Response.Headers["X-Page-Size"] = currentPageSize.ToString();
+            httpContext.Response.Headers["X-Total-Pages"] =
+                ((totalCount + currentPageSize - 1) / currentPageSize).ToString();
 
             return Results.Ok(documents.Select(d => d.ToResponse()).ToList());
         })

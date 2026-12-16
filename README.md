@@ -72,7 +72,7 @@ docker compose ps
 | Method | Endpoint | Mô tả |
 | :--- | :--- | :--- |
 | `POST` | `/documents` | Tạo tài liệu mới ở trạng thái `Draft` |
-| `GET` | `/documents` | Tra cứu theo `?status=&approver=&createdBy=&search=` |
+| `GET` | `/documents` | Tra cứu theo `?status=&approver=&createdBy=&search=&page=1&pageSize=50&sortBy=updatedAt&sortDirection=desc` |
 | `GET` | `/documents/{id}` | Chi tiết tài liệu kèm toàn bộ lịch sử xử lý |
 | `POST` | `/documents/{id}/submit` | Gửi tài liệu vào quy trình phê duyệt (`Draft`/`Rejected` → `Submitted`) |
 | `POST` | `/documents/{id}/approve` | Phê duyệt tài liệu (`Submitted` → `Approved`) |
@@ -81,6 +81,8 @@ docker compose ps
 | `GET` | `/outbox/stats` | Xem số lượng sự kiện chờ gửi / đã gửi trong Outbox |
 
 Các request tạo tài liệu kiểm tra trường bắt buộc và giới hạn độ dài: tiêu đề 250 ký tự, nội dung 20.000 ký tự, tên người dùng 100 ký tự. `Actor` tối đa 100 ký tự và nhận xét tối đa 1.000 ký tự; API từ chối yêu cầu không hợp lệ bằng HTTP `400` kèm danh sách lỗi theo trường.
+
+Danh sách tài liệu trả tối đa 100 mục mỗi trang (mặc định 50) và vẫn giữ response dạng mảng để tương thích client hiện tại. Metadata phân trang được trả trong các header `X-Total-Count`, `X-Page`, `X-Page-Size` và `X-Total-Pages`. Có thể sắp xếp theo `title`, `status`, `createdAt` hoặc `updatedAt`, với hướng `asc`/`desc`.
 
 ---
 
